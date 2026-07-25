@@ -3,9 +3,14 @@
 -- ground position inside the part named "VillageZone" in Workspace.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local remotesFolder = ReplicatedStorage:WaitForChild("Remotes")
+local teleportRemote = remotesFolder:WaitForChild("AncientTreeTeleport")
+
 local TELEPORT_COOLDOWN = 3 -- seconds per player
+local FADE_IN_DURATION = 0.5
 local SEARCH_RETRY_SECONDS = 5
 
 local cooldowns = {}
@@ -72,9 +77,21 @@ local function teleportPlayer(player)
 	end
 
 	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return
+	end
+
+	-- Fade the player's screen to black, wait for the fade to complete, then
+	-- teleport while the screen is fully black, and finally fade back out.
+	teleportRemote:FireClient(player, "FadeIn")
+	task.wait(FADE_IN_DURATION)
+
+	character = player.Character
+	hrp = character and character:FindFirstChild("HumanoidRootPart")
 	if hrp then
 		hrp.CFrame = CFrame.new(randomPointInZone(zone))
 	end
+	teleportRemote:FireClient(player, "FadeOut")
 end
 
 local function checkTrigger(trigger)

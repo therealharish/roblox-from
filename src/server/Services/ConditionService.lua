@@ -1,6 +1,7 @@
 --!strict
 local Players = game:GetService("Players")
 local ConditionService = { Downed = {} }
+local slowTokens = {}
 function ConditionService:Init(registry) self.Registry = registry end
 function ConditionService:SetCondition(player, value)
 	value = math.clamp(value, 0, self.Registry.Config.Player.MaxCondition)
@@ -10,8 +11,39 @@ end
 function ConditionService:Damage(player, amount)
 	if self.Downed[player] then return end
 	self:SetCondition(player, (player:GetAttribute("Condition") or 100) - amount)
+
+	-- Slow the player for 5 seconds after taking damage (but not if the hit
+	-- downed them).
+	if (player:GetAttribute("Condition") or 0) <= 0 then
+		return
+	end
+
+	slowTokens[player] = (slowTokens[player] or 0) + 1
+	local token = slowTokens[player]
+	player:SetAttribute("SlowedUntil", os.clock() + 5)
+
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = 8
+	end
+
+	task.delay(5, function()
+		if slowTokens[player] ~= token then
+			return
+		end
+		slowTokens[player] = nil
+		if not player.Parent or self.Downed[player] then
+			return
+		end
+		local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.WalkSpeed = 16
+		end
+	end)
 end
 function ConditionService:Down(player)
+	slowTokens[player] = nil
+	player:SetAttribute("SlowedUntil", nil)
 	self.Downed[player] = os.clock() + self.Registry.Config.Player.DownedSeconds
 	player:SetAttribute("Downed", true)
 	player:SetAttribute("NeedsBandage", false)
@@ -55,10 +87,20 @@ function ConditionService:Start()
 	local function setup(player)
 		player:SetAttribute("Condition", 100)
 		player:SetAttribute("NeedsBandage", false)
-		player.CharacterAdded:Connect(function() if not self.Downed[player] then self:SetCondition(player, 100) end end)
+		player:SetAttribute("SlowedUntil", nil)
+		player.CharacterAdded:Connect(function()
+			if not self.Downed[player] then
+				self:SetCondition(player, 100)
+			end
+			slowTokens[player] = nil
+			player:SetAttribute("SlowedUntil", nil)
+		end)
 	end
 	Players.PlayerAdded:Connect(setup)
-	Players.PlayerRemoving:Connect(function(p) self.Downed[p] = nil end)
+	Players.PlayerRemoving:Connect(function(p)
+		self.Downed[p] = nil
+		slowTokens[p] = nil
+	end)
 	for _, p in Players:GetPlayers() do setup(p) end
 	task.spawn(function()
 		while task.wait(1) do

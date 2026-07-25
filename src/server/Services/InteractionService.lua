@@ -113,8 +113,13 @@ function InteractionService:Start()
 		elseif action == self.Registry.Protocol.Actions.Sprint and type(payload) == "boolean" then
 			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if humanoid and not player:GetAttribute("Downed") then
-				humanoid.WalkSpeed = payload and 25 or 16
-				ok, msg = true, ""
+				local slowed = (player:GetAttribute("SlowedUntil") or 0) > os.clock()
+				if slowed then
+					ok, msg = false, "Too wounded to sprint"
+				else
+					humanoid.WalkSpeed = payload and 25 or 16
+					ok, msg = true, ""
+				end
 			end
 		elseif action == self.Registry.Protocol.Actions.Settings and type(payload) == "table" then
 			local profile = self.Registry.ProfileService:Get(player)
