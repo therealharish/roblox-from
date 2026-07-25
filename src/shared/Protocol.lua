@@ -3,6 +3,7 @@ return table.freeze({
 	Action = "Action",
 	State = "State",
 	Toast = "Toast",
+	AncientTreeTeleport = "AncientTreeTeleport",
 	Actions = table.freeze({
 		Interact = "Interact",
 		Craft = "Craft",

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ContextActionService = game:GetService("ContextActionService")
 local UserInputService = game:GetService("UserInputService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local shared = ReplicatedStorage:WaitForChild("Shared")
@@ -26,6 +27,45 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "HollowSignalHUD"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
+
+local hitVignette = Instance.new("Frame")
+hitVignette.Name = "HitVignette"
+hitVignette.Size = UDim2.fromScale(1, 1)
+hitVignette.BackgroundColor3 = Color3.fromRGB(80, 0, 0)
+hitVignette.BackgroundTransparency = 1
+hitVignette.BorderSizePixel = 0
+hitVignette.ZIndex = 50
+hitVignette.Parent = gui
+
+local vignetteGradient = Instance.new("UIGradient")
+vignetteGradient.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(90, 0, 0)),
+	ColorSequenceKeypoint.new(0.25, Color3.fromRGB(60, 0, 0)),
+	ColorSequenceKeypoint.new(0.5, Color3.new(0, 0, 0)),
+	ColorSequenceKeypoint.new(0.75, Color3.fromRGB(60, 0, 0)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 0, 0)),
+})
+vignetteGradient.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.22, 0.25),
+	NumberSequenceKeypoint.new(0.45, 1),
+	NumberSequenceKeypoint.new(0.55, 1),
+	NumberSequenceKeypoint.new(0.78, 0.25),
+	NumberSequenceKeypoint.new(1, 0),
+})
+vignetteGradient.Parent = hitVignette
+
+local scratchMark = Instance.new("ImageLabel")
+scratchMark.Name = "ScratchMark"
+scratchMark.Size = UDim2.fromOffset(320, 320)
+scratchMark.Position = UDim2.fromScale(0.5, 0.5)
+scratchMark.AnchorPoint = Vector2.new(0.5, 0.5)
+scratchMark.Image = "rbxassetid://6128744671"
+scratchMark.ImageTransparency = 1
+scratchMark.BackgroundTransparency = 1
+scratchMark.BorderSizePixel = 0
+scratchMark.ZIndex = 52
+scratchMark.Parent = gui
 
 local top = Instance.new("Frame")
 top.Size = UDim2.fromScale(0.42, 0.105)
@@ -186,6 +226,24 @@ ContextActionService:BindAction("Crafting", toggleCraft, true, Enum.KeyCode.C, E
 ContextActionService:SetTitle("Crafting", "Craft")
 ContextActionService:SetPosition("Crafting", UDim2.fromScale(0.84, 0.72))
 
+local HIT_FADE_INFO = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local hitEffectToken = 0
+local function showHitEffect()
+	hitEffectToken = hitEffectToken + 1
+	local token = hitEffectToken
+
+	TweenService:Create(hitVignette, HIT_FADE_INFO, { BackgroundTransparency = 0.35 }):Play()
+	TweenService:Create(scratchMark, HIT_FADE_INFO, { ImageTransparency = 0 }):Play()
+
+	task.delay(0.6, function()
+		if token ~= hitEffectToken then
+			return
+		end
+		TweenService:Create(hitVignette, HIT_FADE_INFO, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(scratchMark, HIT_FADE_INFO, { ImageTransparency = 1 }):Play()
+	end)
+end
+
 local lastCondition = 100
 local function updateCondition()
 	local value = math.floor(player:GetAttribute("Condition") or 100)
@@ -193,6 +251,7 @@ local function updateCondition()
 	healthFill.Size = UDim2.fromScale(value / 100, 1)
 	healthFill.BackgroundColor3 = value > 60 and Color3.fromRGB(156, 194, 105) or (value > 30 and Color3.fromRGB(222, 166, 68) or Color3.fromRGB(190, 57, 54))
 	if value < lastCondition and attackSound.SoundId ~= "" then attackSound:Play() end
+	if value < lastCondition then showHitEffect() end
 	lastCondition = value
 end
 player:GetAttributeChangedSignal("Condition"):Connect(function()

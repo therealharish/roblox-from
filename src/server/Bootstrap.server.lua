@@ -8,7 +8,7 @@ local Protocol = require(shared:WaitForChild("Protocol"))
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
 remotes.Parent = ReplicatedStorage
-for _, name in { Protocol.Action, Protocol.State, Protocol.Toast } do
+for _, name in { Protocol.Action, Protocol.State, Protocol.Toast, Protocol.AncientTreeTeleport } do
 	local remote = Instance.new("RemoteEvent")
 	remote.Name = name
 	remote.Parent = remotes

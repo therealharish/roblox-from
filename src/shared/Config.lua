@@ -23,7 +23,7 @@ return table.freeze({
 		ChaseSpeed = 17,
 		DetectionRadius = 160,
 		AttackRange = 5,
-		AttackDamage = 35,
+		AttackDamage = 50,
 		AttackCooldown = 2,
 		StaggerSeconds = 2.5,
 	},
